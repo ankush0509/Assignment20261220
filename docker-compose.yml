@@ -1,0 +1,59 @@
+services:
+
+  mongo:
+    image: mongo:7.0
+    container_name: multienv-mongo
+    restart: unless-stopped
+    volumes:
+      - "${MONGO_DATA_PATH}:/data/db"
+    networks:
+      - app_network
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+
+  dev:
+    build: ./backend/dev
+    container_name: multienv-dev
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3001:3001"
+    env_file:
+      - ./backend/dev/.env
+    depends_on:
+      mongo:
+        condition: service_healthy
+    networks:
+      - app_network
+
+  prod:
+    build: ./backend/prod
+    container_name: multienv-prod
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3002:3002"
+    env_file:
+      - ./backend/prod/.env
+    depends_on:
+      mongo:
+        condition: service_healthy
+    networks:
+      - app_network
+
+  frontend:
+    build: ./frontend
+    container_name: multienv-frontend
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:80"
+    depends_on:
+      - dev
+      - prod
+    networks:
+      - app_network
+
+networks:
+  app_network:
+    driver: bridge
