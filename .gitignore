@@ -1,5 +1,4 @@
 # MongoDB storage and backups
-mongodb_data/
 mongodb_backup/
 
 # Node dependencies
